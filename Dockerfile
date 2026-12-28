@@ -8,7 +8,7 @@ ENV HELFERTOOL_CONFIG_FILE="/config/helfertool.yaml"
 
 RUN apt-get update && apt-get full-upgrade -y && \
     apt-get install --no-install-recommends -y \
-        supervisor nginx rsyslog pwgen curl \
+        supervisor rsyslog pwgen curl media-types \
         python3 python3-venv python3-dev uwsgi uwsgi-plugin-python3 \
         build-essential pkg-config ldap-utils libldap2-dev libsasl2-dev libmariadb-dev libpq-dev libmagic1 \
         texlive-latex-extra texlive-plain-generic texlive-fonts-recommended texlive-lang-german && \
@@ -19,10 +19,6 @@ RUN apt-get update && apt-get full-upgrade -y && \
     mkdir -p /config /data /log /helfertool/run && \
     chmod 0755 /helfertool/ && \
     chmod -R 0777 /helfertool/run && \
-    # nginx always writes to /var/log/nginx/error.log before reading the config
-    # so we redirect it to a writable location
-    rm /var/log/nginx/error.log && \
-    ln -s /helfertool/run/nginx/error.log /var/log/nginx/error.log && \
     # we should have a writable /tmp, some tools expect this
     rm -rf /tmp && \
     ln -s /helfertool/run/tmp /tmp

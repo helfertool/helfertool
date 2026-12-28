@@ -29,7 +29,7 @@ fi
 
 # prepare environment
 cd /helfertool/src
-mkdir -p /data/media /data/tmp /helfertool/run/tmp
+mkdir -p /data/media /data/media/public /data/tmp /helfertool/run/tmp
 
 # command: init
 if [ "$1" = "init" ] ; then
@@ -79,8 +79,7 @@ elif [ "$1" = "run" ] ; then
     echo "Running with $HELFERTOOL_WORKERS web and $HELFERTOOL_TASK_WORKERS task workers"
 
     # create some directories and files that we need
-    mkdir -p /helfertool/run/supervisord /helfertool/run/nginx
-    touch /var/log/nginx/error.log  # /var/log/nginx/error.log is a symlink to this file
+    mkdir -p /helfertool/run/supervisord
 
     # set random password for supervisord unix socket
     sed "s/will_be_replaced/$(pwgen 40 1)/g" /helfertool/etc/supervisord.conf > /helfertool/run/supervisord.conf
