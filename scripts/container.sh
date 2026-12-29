@@ -92,7 +92,6 @@ elif [ "$action" = "test" ] ; then
         --read-only \
         --volume "$PWD/test/container/config:/config" \
         --volume "$PWD/test/container/data:/data" \
-        --volume "$PWD/test/container/log:/log" \
         --tmpfs "/helfertool/run" \
         --publish 8000:8000 \
         "$container_name:$container_tag"
@@ -109,7 +108,6 @@ elif [ "$action" = "autotest" ] ; then
         --read-only \
         --volume "$PWD/test/container/config:/config" \
         --volume "$PWD/test/container/data:/data" \
-        --volume "$PWD/test/container/log:/log" \
         --tmpfs "/helfertool/run" \
         --publish 8000:8000 \
         "$container_name:$container_tag"

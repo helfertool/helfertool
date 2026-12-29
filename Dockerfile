@@ -8,7 +8,7 @@ ENV HELFERTOOL_CONFIG_FILE="/config/helfertool.yaml"
 
 RUN apt-get update && apt-get full-upgrade -y && \
     apt-get install --no-install-recommends -y \
-        supervisor rsyslog pwgen curl media-types \
+        supervisor pwgen curl media-types \
         python3 python3-venv python3-dev uwsgi uwsgi-plugin-python3 \
         build-essential pkg-config ldap-utils libldap2-dev libsasl2-dev libmariadb-dev libpq-dev libmagic1 \
         texlive-latex-extra texlive-plain-generic texlive-fonts-recommended texlive-lang-german && \
@@ -16,7 +16,7 @@ RUN apt-get update && apt-get full-upgrade -y && \
     rm -rf /var/lib/apt/lists/* /usr/share/doc/* && \
     # add user, some directories and set file permissions
     useradd --shell /bin/bash --home-dir /helfertool --create-home helfertool --uid 10001 && \
-    mkdir -p /config /data /log /helfertool/run && \
+    mkdir -p /config /data /helfertool/run && \
     chmod 0755 /helfertool/ && \
     chmod -R 0777 /helfertool/run && \
     # we should have a writable /tmp, some tools expect this
@@ -42,7 +42,7 @@ RUN echo $CONTAINER_VERSION > /helfertool/container_version && \
     # fix permissions
     chmod +x /usr/local/bin/helfertool /usr/local/bin/healthcheck
 
-VOLUME ["/config", "/data", "/log", "/helfertool/run"]
+VOLUME ["/config", "/data", "/helfertool/run"]
 EXPOSE 8000
 
 USER helfertool

@@ -12,10 +12,7 @@ if [ "$(id -u)" = "0" ] ; then
     die "Running as root in container. Exiting."
 fi
 
-# check if we can write into /logs, /data and /helfertool/run
-touch /log/.test 2>/dev/null || die "Cannot write to log directory. Exiting."
-rm -f /log/.test
-
+# check if we can write into /data and /helfertool/run
 touch /data/.test 2>/dev/null || die "Cannot write to data directory. Exiting."
 rm -f /data/.test
 
@@ -49,12 +46,6 @@ elif [ "$1" = "reload" ] ; then
         kill -HUP $(cat /helfertool/run/celery.pid)
     fi
 
-# command: postrotate
-elif [ "$1" = "postrotate" ] ; then
-    if [ -f "/helfertool/run/rsyslog.pid" ] ; then
-        kill -HUP $(cat /helfertool/run/rsyslog.pid)
-    fi
-
 # command: manage
 elif [ "$1" = "manage" ] ; then
     shift
@@ -78,9 +69,6 @@ elif [ "$1" = "run" ] ; then
 
     echo "Running with $HELFERTOOL_WORKERS web and $HELFERTOOL_TASK_WORKERS task workers"
 
-    # create some directories and files that we need
-    mkdir -p /helfertool/run/supervisord
-
     # set random password for supervisord unix socket
     sed "s/will_be_replaced/$(pwgen 40 1)/g" /helfertool/etc/supervisord.conf > /helfertool/run/supervisord.conf
 
@@ -91,5 +79,5 @@ elif [ "$1" = "run" ] ; then
 
 # help message
 else
-    die "Commands: init, createadmin, reload, postrotate, run, manage"
+    die "Commands: init, createadmin, reload, run, manage"
 fi

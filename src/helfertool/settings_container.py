@@ -24,13 +24,5 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # always compress static files in container
 COMPRESS_OFFLINE = True
 
-# send logs to rsyslog running in container
-LOGGING["handlers"]["helfertool_syslog_container"] = {  # pylint: disable=E0602
-    "class": "logging.handlers.SysLogHandler",
-    "formatter": "helfertool_syslog",
-    "level": "INFO",
-    "facility": "local7",
-    "address": ("localhost", 5140),
-}
-
-LOGGING["loggers"]["helfertool"]["handlers"].append("helfertool_syslog_container")  # pylint: disable=E0602
+# write logs as JSON, supervisord forwards them to the container log
+LOGGING["handlers"]["helfertool_console"]["formatter"] = "helfertool_json"  # pylint: disable=E0602

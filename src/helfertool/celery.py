@@ -1,5 +1,6 @@
 from __future__ import absolute_import, unicode_literals
 
+import logging.config
 import os
 
 from django.conf import settings
@@ -7,7 +8,7 @@ from django.core.mail import mail_admins
 from django.views.debug import ExceptionReporter
 
 from celery import Celery
-from celery.signals import task_failure
+from celery.signals import setup_logging, task_failure
 from celery.schedules import crontab
 
 # set the default Django settings module for the 'celery' program.
@@ -17,6 +18,12 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "helfertool.settings")
 app = Celery("helfertool")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
+
+
+# if this signal is connected, celery does not replace our logging config with its own
+@setup_logging.connect
+def configure_logging(**kwargs):
+    logging.config.dictConfig(settings.LOGGING)
 
 
 @app.on_after_configure.connect

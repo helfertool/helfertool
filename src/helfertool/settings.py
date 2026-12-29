@@ -388,8 +388,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "filters": {
-        "require_debug_true": {
-            "()": "django.utils.log.RequireDebugTrue",
+        "require_debug_false": {
+            "()": "django.utils.log.RequireDebugFalse",
         },
     },
     "formatters": {
@@ -403,14 +403,35 @@ LOGGING = {
             "()": "toollog.formatters.TextFormatter",
             "format": "helfertool %(levelname)s %(message)s (%(extras)s)",
         },
+        # requests in runserver (same as in the default config of Django)
+        "django.server": {
+            "()": "django.utils.log.ServerFormatter",
+            "format": "[{server_time}] {message}",
+            "style": "{",
+        },
+        # used in settings_container.py
+        "helfertool_json": {
+            "()": "toollog.formatters.JsonFormatter",
+        },
     },
     "handlers": {
-        # console output in debug mode (-> development)
+        # console output (stderr)
         "helfertool_console": {
             "class": "logging.StreamHandler",
-            "filters": ["require_debug_true"],
             "formatter": "helfertool_console",
             "level": "INFO",
+        },
+        # requests in runserver (same as in the default config of Django)
+        "django.server": {
+            "class": "logging.StreamHandler",
+            "formatter": "django.server",
+            "level": "INFO",
+        },
+        # send errors to admins (same as in the default config of Django)
+        "mail_admins": {
+            "class": "django.utils.log.AdminEmailHandler",
+            "filters": ["require_debug_false"],
+            "level": "ERROR",
         },
         # store in database (only event-related entries)
         "helfertool_database": {
@@ -419,10 +440,33 @@ LOGGING = {
         },
         # syslog handlers are added dynamically below
     },
+    # everything is written to the console by the root logger
+    "root": {
+        "handlers": ["helfertool_console"],
+        "level": "WARNING",
+    },
     "loggers": {
+        # database and syslog handlers are added below
         "helfertool": {
-            "handlers": ["helfertool_console"],
+            "handlers": [],
             "level": "INFO",
+        },
+        "django": {
+            "handlers": ["mail_admins"],
+            "level": "INFO",
+        },
+        # needs to be repeated here, as the config of "django" resets all child loggers
+        "django.server": {
+            "handlers": ["django.server"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "celery": {
+            "level": "INFO",
+        },
+        # failed logins and locked users are already logged by the Helfertool
+        "axes": {
+            "level": "ERROR",
         },
     },
 }
@@ -433,7 +477,6 @@ if DATABASE_LOGGING:
     LOGGING["loggers"]["helfertool"]["handlers"].append("helfertool_database")
 
 # enable syslog if configured
-# additional syslog handler is added in settings_container.py
 syslog_config = dict_get(config, None, "logging", "syslog")
 if syslog_config:
     protocol = dict_get(syslog_config, "udp", "protocol")
