@@ -22,7 +22,7 @@
                             <div class="col-12 col-md-6 py-1">
                                 <ul class="reset-list">
                                     {% for admin in inventory.admins.all %}
-                                        <li>{{ admin.get_full_name }}</li>
+                                        <li>{{ admin.get_full_name|default:admin.username }}</li>
                                     {% endfor %}
                                 </ul>
                             </div>

@@ -8,7 +8,7 @@
         <li class="list-group-item">
             <div class="row">
                 <div class="col-12 col-xl-6">
-                    {{ form.instance.user.get_full_name }} ({{ form.instance.user.username }})
+                    {% if form.instance.user.get_full_name %}{{ form.instance.user.get_full_name }} ({{ form.instance.user.username }}){% else %}{{ form.instance.user.username }}{% endif %}
                 </div>
                 <div class="col-12 col-xl-6">
                     {% bootstrap_field form.roles show_label=false %}

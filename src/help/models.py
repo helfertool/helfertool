@@ -52,4 +52,4 @@ class Issue(models.Model):
     )
 
     def __str__(self):
-        return "{}: {}".format(self.sender.get_full_name(), self.get_subject_display())
+        return "{}: {}".format(self.sender.get_full_name() or self.sender.get_username(), self.get_subject_display())

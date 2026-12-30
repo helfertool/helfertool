@@ -43,9 +43,8 @@ class CustomOIDCAuthenticationBackend(OIDCAuthenticationBackend):
         if settings.OIDC_CUSTOM_USERNAME_CLAIM not in claims:
             return False
 
-        # we require the given_name and family_name, email is already checked by verify_claims
-        if "given_name" not in claims or "family_name" not in claims:
-            return False
+        # email is already checked by verify_claims
+        # given_name and family_name are optional, as some identity providers omit the claims if the names are not set
 
         # abort login early when user is not allowed to login -> do not create account in database
         # this has the drawback that the "is_active" field of existing accounts is not updated
@@ -82,10 +81,11 @@ class CustomOIDCAuthenticationBackend(OIDCAuthenticationBackend):
     # called on login when the user already exists, just update all attributes
     def update_user(self, user, claims):
         # name + email
+        # first and last name are optional
         # email is optional here, but will be required by verify_claims if the email scope is requested
-        user.first_name = claims.get("given_name")
-        user.last_name = claims.get("family_name")
-        user.email = claims.get("email", "")
+        user.first_name = claims.get("given_name") or ""
+        user.last_name = claims.get("family_name") or ""
+        user.email = claims.get("email") or ""
 
         # check if login should be restricted (if not, login is allowed)
         if settings.OIDC_CUSTOM_CLAIM_LOGIN:

@@ -67,7 +67,7 @@
                             </div>
                             <div class="col-12 col-xl-3 py-1">
                                 <span class="d-xl-none fw-bold">{% trans "User" %}:</span>
-                                {{ entry.user.get_full_name }}
+                                {% if entry.user %}{{ entry.user.get_full_name|default:entry.user.username }}{% endif %}
                             </div>
                             {% if entry.extras %}
                                 <div id="log-extras-{{ entry.id }}" class="collapse col-12 text-muted">

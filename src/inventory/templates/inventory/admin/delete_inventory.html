@@ -15,7 +15,7 @@
                     <th scope="row">{% trans "Admins" %}</th>
                     <td>
                         {% for admin in inventory.admins.all %}
-                            {{ admin.get_full_name }}<br/>
+                            {{ admin.get_full_name|default:admin.username }}<br/>
                         {% endfor %}
                     </td>
                 </tr>
