@@ -1,0 +1,3 @@
+# never commit certificates and private keys
+*
+!.gitignore

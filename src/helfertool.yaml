@@ -161,7 +161,6 @@ authentication:
     #        login: null
     #        admin: "cn=admins,ou=Group,dc=helfertool,dc=org"
 
-
     ## Get users over OpenID Connect
     #oidc:
     #    # Name of the provider (only for login view)

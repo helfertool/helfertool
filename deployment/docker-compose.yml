@@ -1,0 +1,198 @@
+name: helfertool
+
+# all containers log to stdout/stderr, journald on the host stores and rotates the logs
+x-logging: &logging
+  driver: ${LOG_DRIVER:-journald}
+
+services:
+  # fix volume permissions - can be removed if bind mounts are used
+  volume_permissions:
+    image: debian:trixie
+    logging: *logging
+    command: chown -R ${USERMAP_UID:-10001}:${USERMAP_GID:-10001} /data
+    volumes:
+      - target: /data
+        type: volume
+        source: helfertool-data
+
+  # app
+  helfertool:
+    image: "helfertool:${HELFERTOOL_VERSION:-latest}"
+    logging: *logging
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      volume_permissions:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    user: "${USERMAP_UID:-10001}:${USERMAP_GID:-10001}"
+    environment:
+      - POSTGRES_PASSWORD
+      - RABBITMQ_PASSWORD
+    configs:
+      - source: helfertool-yaml
+        target: /config/helfertool.yaml
+    volumes:
+      - target: /data
+        type: volume
+        source: helfertool-data
+      - target: /helfertool/run
+        type: tmpfs
+        tmpfs:
+          mode: "0777"
+
+  # database
+  postgres:
+    image: postgres:18
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: helfertool
+      POSTGRES_USER: helfertool
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?error}
+    shm_size: 128mb
+    healthcheck:
+      # use TCP, because the temporary server during the initialization only listens on the unix socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "helfertool", "-d", "helfertool"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    configs:
+      - source: postgres-init
+        target: /docker-entrypoint-initdb.d/init.sql
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
+  # message queue
+  rabbitmq:
+    image: rabbitmq:4
+    # the data directory contains the hostname, so it must not change when the container is recreated
+    hostname: rabbitmq
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_VHOST: helfertool
+      RABBITMQ_DEFAULT_USER: helfertool
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?error}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+  # reverse proxy
+  caddy:
+    image: caddy:2.11
+    logging: *logging
+    restart: unless-stopped
+    depends_on:
+      - helfertool
+    environment:
+      DOMAINS: ${DOMAINS:?error}
+      PRIMARY_DOMAIN: ${PRIMARY_DOMAIN:-}
+      TLS_MODE: ${TLS_MODE:-letsencrypt}
+      HTTP_PORT: ${HTTP_PORT:-80}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+    ports:
+      - "${HTTP_PORT:-80}:${HTTP_PORT:-80}"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+      - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}/udp"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      # only used for TLS_MODE=custom
+      - ./tls:/etc/caddy/certs:ro
+
+configs:
+  helfertool-yaml:
+    file: ./helfertool.yaml
+
+  # postgres init script: executed only once, when the database is initialized
+  postgres-init:
+    content: |
+      CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+  # "$$" is an escaped "$", so that Caddy reads the variables from its environment instead of compose
+  caddyfile:
+    content: |
+      # The domains and TLS mode are configured in .env, usually there is no need to change this file.
+
+      # TLS_MODE=letsencrypt: Caddy gets and renews the certificate automatically
+      # (for "localhost", Caddy uses a self-signed certificate instead)
+      (global_letsencrypt) {
+      	auto_https disable_redirects
+      }
+
+      (tls_letsencrypt) {
+      }
+
+      # TLS_MODE=custom: use the provided certificate and key, never request certificates
+      (global_custom) {
+      	auto_https disable_redirects disable_certs
+      }
+
+      (tls_custom) {
+      	tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem
+      }
+
+      {
+      	import global_{$$TLS_MODE}
+
+      	# same ports as on the host, so that redirects contain the correct port
+      	http_port {$$HTTP_PORT}
+      	https_port {$$HTTPS_PORT}
+
+      	servers {
+      		timeouts {
+      			read_body 5m
+      		}
+      	}
+      }
+
+      # redirect HTTP to HTTPS (the automatic redirects of Caddy do not include custom ports)
+      http:// {
+      	redir https://{host}:{$$HTTPS_PORT}{uri} permanent
+      }
+
+      {$$DOMAINS} {
+      	import tls_{$$TLS_MODE}
+
+      	# access log
+      	log {
+      		output stdout
+      		format json
+      	}
+
+      	header Strict-Transport-Security "max-age=15552000"
+
+      	# redirect all other domains to the primary domain, if one is configured
+      	@not_primary `"{$$PRIMARY_DOMAIN}" != "" && {host} != "{$$PRIMARY_DOMAIN}"`
+      	redir @not_primary https://{$$PRIMARY_DOMAIN}:{$$HTTPS_PORT}{uri} permanent
+
+      	# same upload limit as in the Helfertool container
+      	request_body {
+      		max_size 50MiB
+      	}
+
+      	# buffer requests and responses (in memory), so that slow clients do not block Helfertool workers
+      	reverse_proxy helfertool:8000 {
+      		request_buffers 50MiB
+      		response_buffers 50MiB
+      	}
+      }
+
+volumes:
+  helfertool-data:
+  postgres-data:
+  rabbitmq-data:
+  caddy-data:
+  caddy-config:
