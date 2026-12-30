@@ -17,7 +17,7 @@ services:
 
   # app
   helfertool:
-    image: "helfertool:${HELFERTOOL_VERSION:-latest}"
+    image: "helfertool/helfertool:${HELFERTOOL_VERSION:-latest}"
     logging: *logging
     restart: unless-stopped
     extra_hosts:
@@ -31,8 +31,14 @@ services:
         condition: service_healthy
     user: "${USERMAP_UID:-10001}:${USERMAP_GID:-10001}"
     environment:
+      # passwords from .env that are used in helfertool.yaml (they are ignored if they are not set)
       - POSTGRES_PASSWORD
       - RABBITMQ_PASSWORD
+      - SECRET_KEY
+      - MAIL_SMTP_PASSWORD
+      - MAIL_IMAP_PASSWORD
+      - LDAP_BIND_PASSWORD
+      - OAUTH_CLIENT_SECRET
     configs:
       - source: helfertool-yaml
         target: /config/helfertool.yaml

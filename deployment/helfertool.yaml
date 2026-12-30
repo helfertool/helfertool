@@ -29,16 +29,6 @@ database:
     #backend: "sqlite3"
     #name: "db.sqlite3"
 
-    # MySQL
-    #backend: "mysql"
-    #name: "helfertool"
-    #user: "helfertool"
-    #password: "<PASSWORD>"
-    #password_file: "<PATH TO FILE>"
-    #password_env: "MYSQL_PASSWORD"
-    #host: 127.0.0.1
-    #port: 3306
-
     # PostgreSQL
     backend: "postgresql"
     name: "helfertool"

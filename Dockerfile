@@ -10,7 +10,7 @@ RUN apt-get update && apt-get full-upgrade -y && \
     apt-get install --no-install-recommends -y \
         supervisor pwgen curl media-types \
         python3 python3-venv python3-dev uwsgi uwsgi-plugin-python3 \
-        build-essential pkg-config ldap-utils libldap2-dev libsasl2-dev libmariadb-dev libpq-dev libmagic1 \
+        build-essential pkg-config ldap-utils libldap2-dev libsasl2-dev libpq-dev libmagic1 \
         texlive-latex-extra texlive-plain-generic texlive-fonts-recommended texlive-lang-german && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /usr/share/doc/* && \
