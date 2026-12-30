@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 from .utils import dict_get, dict_get_secret, build_path, get_version, pg_trgm_installed
 
@@ -96,13 +97,13 @@ if "sqlite3" in DATABASES["default"]["ENGINE"]:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# rabbitmq
+# rabbitmq (credentials and vhost can contain special characters, so they have to be escaped in the URL)
 CELERY_BROKER_URL = "amqp://{}:{}@{}:{}/{}".format(
-    dict_get(config, "guest", "rabbitmq", "user"),
-    dict_get_secret(config, "guest", "rabbitmq", "password"),
+    quote(str(dict_get(config, "guest", "rabbitmq", "user")), safe=""),
+    quote(str(dict_get_secret(config, "guest", "rabbitmq", "password")), safe=""),
     dict_get(config, "localhost", "rabbitmq", "host"),
     dict_get(config, "5672", "rabbitmq", "port"),
-    dict_get(config, "", "rabbitmq", "vhost"),
+    quote(str(dict_get(config, "", "rabbitmq", "vhost")), safe=""),
 )
 CELERY_RESULT_BACKEND = "django-db"
 CELERY_RESULT_EXTENDED = True
